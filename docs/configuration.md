@@ -43,6 +43,8 @@ repos:
     labels: [my-repo-linux]
     cleanup_name_prefixes: [my-repo-]   # when a runner ends, also remove containers whose names start with these; with max above 1 this can hit a concurrent job's containers, including another repository's whose names share the prefix
     allow_public: true      # required to serve a public repository; jobs whose event comes from a fork are refused even then, by ending the runner's worker process (see SECURITY.md)
+    runner_limits:          # overrides the global runner_limits for this repository's runners; a key left out keeps the global value
+      cpu_quota: 400%
 watch_repos: [other-repo]   # shown on the Actions page; ghr runs no runners for them
 packages: [ripgrep, shellcheck]   # apt packages ghr installs and reinstalls when missing; see toolchains.md
 ```
@@ -52,6 +54,8 @@ Durations take `s`, `m`, `h` and `d` suffixes.
 `artifact_store.endpoint` takes `https://host[:port]` for any host, or `http://ip[:port]` when the IP address is private, loopback or link-local, such as `http://192.168.1.20:9000`. It refuses a path (a trailing `/` included), `http://` with a host name, `localhost` included, and `http://` with any other address, carrier-grade NAT addresses in `100.64.0.0/10` among them. A refused endpoint fails with `artifact_store.endpoint:` followed by the reason; [Self-hosted artifacts](self-hosted-artifacts.md#the-endpoint) gives the rule in full.
 
 A ghr release from before [self-hosted artifacts](self-hosted-artifacts.md) refuses a config with an `artifact_store` block, because config loading rejects fields it does not know. Remove the block before downgrading.
+
+A repository's `runner_limits` takes the same values as the global block, and each key it sets replaces the global one for that repository's runners. The web UI's Repository page edits them under Runner limits, where an empty field uses the global value. Limits apply when a runner starts, so after a change, runners already started keep their old limits until they end. A ghr release from before per-repository limits refuses a config that sets them; remove them before downgrading.
 
 `packages` lists the apt packages ghr manages; [System packages](toolchains.md#system-packages) describes them. A name that is not a valid package name, or that is listed twice, is dropped with a warning when the config loads. A ghr release from before system packages refuses a config with `packages` or `jobs.package_index`; remove both before downgrading.
 
