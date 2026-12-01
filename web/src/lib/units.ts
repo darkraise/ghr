@@ -78,7 +78,7 @@ const days: UnitSetting = {
 }
 
 // An empty field is no limit: systemd's MemoryMax=infinity.
-const megabytes: UnitSetting = {
+export const megabytes: UnitSetting = {
   unit: "MB",
   read: (raw) => {
     if (raw.trim() === "infinity") return Number.NaN
@@ -89,7 +89,7 @@ const megabytes: UnitSetting = {
   error: (n) => (Number.isNaN(n) || (Number.isInteger(n) && n >= 1) ? "" : "Enter a whole number of MB, or leave it empty for no limit"),
 }
 
-const percent: UnitSetting = {
+export const percent: UnitSetting = {
   unit: "%",
   read: (raw) => {
     const m = /^(\d+)%$/.exec(raw.trim())

@@ -10,14 +10,19 @@ function routes(over: Record<string, unknown> = {}) {
 }
 
 // The daemon applies a PATCH, so the config read after it reflects the save.
-// A null clears the value, and the daemon then leaves the key out.
+// A null clears the value, and the daemon then leaves the key out; so does an
+// empty runner limit.
 function applyingRoutes(initial: Config = fixtures.config) {
   let config = initial
+  const present = (o: object) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== ""))
   return routes({
     "GET /api/config": () => config,
     "PATCH /api/config": ({ body }: { body: unknown }) => {
       const patch = (body as { repos: Record<string, Record<string, unknown>> }).repos.darkmem
-      const apply = (r: RepoConfig) => Object.fromEntries(Object.entries({ ...r, ...patch }).filter(([, v]) => v !== null)) as unknown as RepoConfig
+      const apply = (r: RepoConfig) => {
+        const limits = patch?.runner_limits ? { runner_limits: present({ ...r.runner_limits, ...(patch.runner_limits as object) }) } : {}
+        return present({ ...r, ...patch, ...limits }) as unknown as RepoConfig
+      }
       config = { ...config, repos: (config.repos ?? []).map((r) => (r.name === "darkmem" ? apply(r) : r)) }
       return noContent()
     },
@@ -268,6 +273,8 @@ describe("repository page", () => {
     renderApp("/repositories/darkmem/settings")
     await waitFor(() => expect(screen.getByLabelText("Max")).toBeDisabled())
     expect(screen.getByRole("textbox", { name: "Prefixes" })).toBeDisabled()
+    expect(screen.getByLabelText("CPU quota")).toBeDisabled()
+    expect(screen.getByLabelText("Memory max")).toBeDisabled()
   })
 
   it("discards the edits", async () => {
@@ -298,6 +305,8 @@ describe("repository page", () => {
     renderApp("/repositories/darkmem/settings")
     expect(await screen.findByLabelText("Max")).toBeDisabled()
     expect(screen.getByRole("textbox", { name: "Repo labels" })).toBeDisabled()
+    expect(screen.getByLabelText("CPU quota")).toBeDisabled()
+    expect(screen.getByLabelText("Memory max")).toBeDisabled()
     expect(screen.getByText("Being removed. Running jobs finish first, and settings are read-only.")).toBeInTheDocument()
   })
 
@@ -462,6 +471,73 @@ describe("repository page", () => {
     expect(actions.firstElementChild).toContainElement(label)
     expect(label.parentElement).toHaveClass("rounded-full", fill)
     expect(label.parentElement?.querySelector("svg")).toHaveClass(text)
+  })
+})
+
+// The config the daemon serves once darkmem has the given runner limits.
+function withLimits(runner_limits: RepoConfig["runner_limits"]): Config {
+  return { ...fixtures.config, repos: (fixtures.config.repos ?? []).map((r) => (r.name === "darkmem" ? { ...r, runner_limits } : r)) }
+}
+
+describe("repository runner limits", () => {
+  it("shows the global limit an empty field falls back to", async () => {
+    mockApi(routes())
+    renderApp("/repositories/darkmem/settings")
+    const cpu = await screen.findByLabelText("CPU quota")
+    expect(cpu).toHaveValue("")
+    expect(cpu).toHaveAttribute("placeholder", "200")
+    expect(screen.getByLabelText("Memory max")).toHaveAttribute("placeholder", "6144")
+    expect(screen.getByText("Per runner. Leave empty to use the global 200%.")).toBeInTheDocument()
+    expect(screen.getByText("Per runner. Leave empty to use the global 6144 MB.")).toBeInTheDocument()
+  })
+
+  it("saves overrides under runner_limits, and an emptied box clears one", async () => {
+    const { calls } = mockApi(applyingRoutes())
+    const { user } = renderApp("/repositories/darkmem/settings")
+    const cpu = await screen.findByLabelText("CPU quota")
+    await user.type(cpu, "400")
+    await user.type(screen.getByLabelText("Memory max"), "12288")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ repos: { darkmem: { runner_limits: { cpu_quota: "400%", memory_max: "12288M" } } } }),
+    )
+    await waitFor(() => expect(screen.queryByText(/unsaved change/)).toBeNull())
+    expect(screen.getByLabelText("CPU quota")).toHaveValue("400")
+    await user.clear(screen.getByLabelText("CPU quota"))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() => expect(calls.filter((c) => c.method === "PATCH")[1]?.body).toEqual({ repos: { darkmem: { runner_limits: { cpu_quota: "" } } } }))
+    await waitFor(() => expect(screen.queryByText(/unsaved change/)).toBeNull())
+    expect(screen.queryAllByText(/Daemon did not apply darkmem\./)).toHaveLength(0)
+    expect(screen.getByLabelText("CPU quota")).toHaveValue("")
+    expect(screen.getByLabelText("CPU quota")).toHaveAttribute("placeholder", "200")
+    expect(screen.getByLabelText("Memory max")).toHaveValue("12288")
+  })
+
+  it("steps an empty field from the global limit", async () => {
+    mockApi(routes())
+    const { user } = renderApp("/repositories/darkmem/settings")
+    const cpu = await screen.findByLabelText("CPU quota")
+    await user.click(cpu)
+    await user.keyboard("{ArrowUp}")
+    expect(cpu).toHaveValue("201")
+  })
+
+  it("blocks a save while a limit is below 1", async () => {
+    const { calls } = mockApi(routes())
+    const { user } = renderApp("/repositories/darkmem/settings")
+    await user.type(await screen.findByLabelText("CPU quota"), "0")
+    expect(screen.getByText("Enter a whole number of 1 or more")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect((await screen.findAllByText("Fix the highlighted settings first")).length).toBeGreaterThan(0)
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false)
+  })
+
+  it("shows an override the field cannot show as a number as its text", async () => {
+    mockApi(routes({ "GET /api/config": withLimits({ memory_max: "infinity" }) }))
+    renderApp("/repositories/darkmem/settings")
+    const memory = await screen.findByLabelText("Memory max")
+    expect(memory).toHaveValue("")
+    expect(memory).toHaveAttribute("placeholder", "infinity")
   })
 })
 

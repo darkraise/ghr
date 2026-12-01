@@ -236,6 +236,7 @@ export interface RepoConfig {
   paused?: boolean
   removing?: boolean
   allow_public?: boolean
+  runner_limits?: Partial<RunnerLimits>
 }
 
 export interface Config {
@@ -435,6 +436,8 @@ export interface RepoPatch {
   cleanup_name_prefixes?: string[]
   paused?: boolean
   allow_public?: boolean
+  // An empty value clears the repository's override.
+  runner_limits?: RunnerLimitsPatch
 }
 
 export interface WebPatch {

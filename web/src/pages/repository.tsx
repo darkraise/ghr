@@ -26,9 +26,11 @@ import { RejectedAlert, SaveBar } from "@/components/save-bar"
 import { TagField } from "@/components/tag-field"
 import { UnsavedGuard } from "@/components/unsaved-guard"
 import { changedKeys, prune, sameValue, settle, type Values } from "@/lib/draft"
+import { FIELD_WIDTH } from "@/lib/field-width"
 import { PUBLIC_HELP, repoDescription, servePublicConfirm } from "@/lib/repos"
 import { SIDE_LINK } from "@/lib/side-link"
 import { repoStateWord } from "@/lib/status"
+import { megabytes, percent, type UnitSetting } from "@/lib/units"
 import { useNow } from "@/lib/use-now"
 import { useRepoActions } from "@/lib/use-repo-actions"
 import { errorText } from "@/query"
@@ -49,7 +51,49 @@ function repoValues(r: RepoConfig | undefined): Values {
     labels: r?.labels ?? [],
     cleanup_name_prefixes: r?.cleanup_name_prefixes ?? [],
     allow_public: r?.allow_public ?? false,
+    cpu_quota: r?.runner_limits?.cpu_quota ?? "",
+    memory_max: r?.runner_limits?.memory_max ?? "",
   }
+}
+
+type LimitKey = "cpu_quota" | "memory_max"
+
+const LIMIT_UNITS: Record<LimitKey, UnitSetting> = { cpu_quota: percent, memory_max: megabytes }
+
+const LIMITS: { key: LimitKey; id: string; label: string; unit: string }[] = [
+  { key: "cpu_quota", id: "repo-cpu-quota", label: "CPU quota", unit: "%" },
+  { key: "memory_max", id: "repo-memory-max", label: "Memory max", unit: " MB" },
+]
+
+const isLimit = (key: string): key is LimitKey => key === "cpu_quota" || key === "memory_max"
+
+// The daemon's text as a number in the field's unit, or NaN when the unit
+// cannot show it, such as a memory_max of "infinity" or "50%".
+function limitNumber(key: LimitKey, raw: string): number {
+  const n = raw === "" ? null : LIMIT_UNITS[key].read(raw)
+  return n !== null && Number.isFinite(n) ? n : Number.NaN
+}
+
+function limitError(key: LimitKey, raw: string): string {
+  const n = limitNumber(key, raw)
+  return raw === "" || (Number.isInteger(n) && n >= 1) ? "" : "Enter a whole number of 1 or more"
+}
+
+// The runner limits go to the daemon as one runner_limits object, where an
+// empty value clears the override.
+function repoPatch(sent: Values): RepoPatch {
+  const patch: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(sent)) {
+    if (isLimit(k)) patch.runner_limits = { ...(patch.runner_limits as object), [k]: v }
+    else patch[k] = v ?? null
+  }
+  return patch as RepoPatch
+}
+
+function withSent(r: RepoConfig, sent: Values): RepoConfig {
+  const limits = Object.fromEntries(Object.entries(sent).filter(([k]) => isLimit(k)))
+  const rest = Object.fromEntries(Object.entries(sent).filter(([k]) => !isLimit(k)))
+  return { ...r, ...(rest as Partial<RepoConfig>), runner_limits: { ...r.runner_limits, ...limits } }
 }
 
 
@@ -189,6 +233,7 @@ function RepositoryForm({ name: urlName, section }: { name: string; section: str
   const warmValue = (values.warm as number | undefined) ?? 1
   // An emptied Max is undefined here, so warm has no explicit bound, as in the daemon.
   const warmError = maxValue !== undefined && maxValue > 0 && warmValue > maxValue ? "Warm must be <= max" : ""
+  const limitErrors = Object.fromEntries(LIMITS.map(({ key }) => [key, key in draft ? limitError(key, draft[key] as string) : ""]))
   const locked = Boolean(repoStatus?.removing) || status.isError
 
   function setNumber(key: "max" | "warm", n: number) {
@@ -204,7 +249,7 @@ function RepositoryForm({ name: urlName, section }: { name: string; section: str
   // save: confirming sends every change, Cancel sends nothing and keeps the
   // draft. The promise settles with the answer, so UnsavedGuard waits for it.
   function save(): Promise<boolean> {
-    if (warmError) {
+    if (warmError || Object.values(limitErrors).some(Boolean)) {
       toast.error("Fix the highlighted settings first")
       return Promise.resolve(false)
     }
@@ -226,7 +271,7 @@ function RepositoryForm({ name: urlName, section }: { name: string; section: str
     const sent: Values = Object.fromEntries(changed.map((k) => [k, draft[k]]))
     // An emptied Max or Warm box is undefined in the draft; null tells the
     // daemon to clear the value, where a missing key would leave it.
-    const patch = Object.fromEntries(changed.map((k) => [k, draft[k] ?? null])) as RepoPatch
+    const patch = repoPatch(sent)
     setSaving(true)
     setRejection("")
     try {
@@ -252,7 +297,7 @@ function RepositoryForm({ name: urlName, section }: { name: string; section: str
       // Until a read succeeds the cached config shows what was sent; the next
       // poll replaces it with what the daemon holds.
       queryClient.setQueryData<Config>(keys.config, (c) =>
-        c && { ...c, repos: c.repos?.map((r) => (r.name === name ? { ...r, ...(sent as Partial<RepoConfig>) } : r)) ?? null },
+        c && { ...c, repos: c.repos?.map((r) => (r.name === name ? withSent(r, sent) : r)) ?? null },
       )
     }
     setDraft((d) => settle(d, sent))
@@ -359,6 +404,39 @@ function RepositoryForm({ name: urlName, section }: { name: string; section: str
                   onValueChange={(n) => setNumber("warm", n)}
                 />
               </Field>
+            </FieldGroup>
+            <FieldGroup id="limits" title="Runner limits">
+              {LIMITS.map(({ key, id, label, unit }) => {
+                const raw = values[key] as string
+                const global = cfg.runner_limits[key]
+                const globalNumber = limitNumber(key, global)
+                const globalText = Number.isNaN(globalNumber) ? (global === "infinity" ? "setting, no limit" : global) : `${globalNumber}${unit}`
+                const shown = limitNumber(key, raw)
+                return (
+                  <Field
+                    key={key}
+                    label={label}
+                    htmlFor={id}
+                    help={`Per runner. Leave empty to use the global ${globalText}.`}
+                    error={limitErrors[key]}
+                    changed={is(key)}
+                  >
+                    <NumberField
+                      id={id}
+                      label={label}
+                      emptyValue={Number.isNaN(globalNumber) ? undefined : globalNumber}
+                      min={0}
+                      suffix={LIMIT_UNITS[key].unit}
+                      spokenSuffix={LIMIT_UNITS[key].spoken}
+                      className={FIELD_WIDTH}
+                      placeholder={raw === "" ? (Number.isNaN(globalNumber) ? global : String(globalNumber)) : Number.isNaN(shown) ? raw : ""}
+                      disabled={locked}
+                      value={shown}
+                      onValueChange={(n) => setDraft((d) => ({ ...d, [key]: Number.isNaN(n) ? "" : LIMIT_UNITS[key].write(n) }))}
+                    />
+                  </Field>
+                )
+              })}
             </FieldGroup>
             <FieldGroup id="visibility" title="Visibility">
               <Field label="Serve when public" htmlFor="repo-allow-public" help={PUBLIC_HELP} changed={is("allow_public")}>
