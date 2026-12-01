@@ -144,13 +144,14 @@ func (m *Manager) spawn(ctx context.Context, cfg *config.Config, repo string) er
 	if err := m.Host.ChownR(ctx, dir, RunnerUser); err != nil {
 		return fail(err)
 	}
+	limits := cfg.LimitsFor(*r)
 	spec := system.UnitSpec{
 		Unit:    UnitPrefix + id,
 		User:    RunnerUser,
 		WorkDir: dir,
 		Props: []string{
-			"MemoryMax=" + cfg.RunnerLimits.MemoryMax,
-			"CPUQuota=" + cfg.RunnerLimits.CPUQuota,
+			"MemoryMax=" + limits.MemoryMax,
+			"CPUQuota=" + limits.CPUQuota,
 			"KillMode=control-group",
 		},
 		Env: map[string]string{

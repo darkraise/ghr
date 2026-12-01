@@ -669,6 +669,14 @@ func (b *Backend) PatchConfig(ctx context.Context, p model.ConfigPatch) error {
 			if rp.AllowPublic != nil {
 				r.AllowPublic = *rp.AllowPublic
 			}
+			if rl := rp.RunnerLimits; rl != nil {
+				if rl.MemoryMax != nil {
+					r.RunnerLimits.MemoryMax = *rl.MemoryMax
+				}
+				if rl.CPUQuota != nil {
+					r.RunnerLimits.CPUQuota = *rl.CPUQuota
+				}
+			}
 			if rp.Paused != nil {
 				r.Paused = *rp.Paused
 				if !r.Paused && r.Removing {

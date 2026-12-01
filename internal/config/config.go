@@ -84,9 +84,11 @@ type Config struct {
 	Jobs Jobs `yaml:"jobs,omitempty" json:"jobs"`
 }
 
+// RunnerLimits are a runner's systemd resource limits. On a repository an
+// empty value keeps the global one.
 type RunnerLimits struct {
-	MemoryMax string `yaml:"memory_max" json:"memory_max"`
-	CPUQuota  string `yaml:"cpu_quota" json:"cpu_quota"`
+	MemoryMax string `yaml:"memory_max,omitempty" json:"memory_max,omitempty"`
+	CPUQuota  string `yaml:"cpu_quota,omitempty" json:"cpu_quota,omitempty"`
 }
 
 // Web is the browser UI's TCP listener. Hosts names the hostnames, besides IP
@@ -143,7 +145,8 @@ type Repo struct {
 	// AllowPublic lets ghr serve the repository while GitHub reports it
 	// public. A job in a public repository can come from anyone's pull
 	// request and runs on this host.
-	AllowPublic bool `yaml:"allow_public,omitempty" json:"allow_public,omitempty"`
+	AllowPublic  bool         `yaml:"allow_public,omitempty" json:"allow_public,omitempty"`
+	RunnerLimits RunnerLimits `yaml:"runner_limits,omitempty" json:"runner_limits,omitzero"`
 	// Removing is daemon-managed: set with Paused by DELETE /repos/{name} so a
 	// pending removal survives restarts; a per-repo resume cancels it.
 	Removing bool `yaml:"removing,omitempty" json:"removing,omitempty"`
@@ -530,6 +533,39 @@ func (c *Config) Clone() *Config {
 	return out
 }
 
+// LimitsFor is the global runner_limits with r's overrides applied.
+func (c *Config) LimitsFor(r Repo) RunnerLimits {
+	l := c.RunnerLimits
+	if r.RunnerLimits.MemoryMax != "" {
+		l.MemoryMax = r.RunnerLimits.MemoryMax
+	}
+	if r.RunnerLimits.CPUQuota != "" {
+		l.CPUQuota = r.RunnerLimits.CPUQuota
+	}
+	return l
+}
+
+// problems checks each limit, naming it after prefix. With optional, an empty
+// limit passes.
+func (l RunnerLimits) problems(prefix string, optional bool) []string {
+	var errs []string
+	switch {
+	case optional && l.MemoryMax == "":
+	case !memoryRe.MatchString(l.MemoryMax):
+		errs = append(errs, prefix+"runner_limits.memory_max must be bytes with an optional K/M/G/T suffix (6G), a percentage (50%) or infinity")
+	case !memoryFitsUint64(l.MemoryMax):
+		errs = append(errs, prefix+"runner_limits.memory_max must fit in 64 bits (under 16 EiB)")
+	}
+	switch n, err := strconv.ParseUint(strings.TrimSuffix(l.CPUQuota, "%"), 10, 64); {
+	case optional && l.CPUQuota == "":
+	case !cpuQuotaRe.MatchString(l.CPUQuota):
+		errs = append(errs, prefix+"runner_limits.cpu_quota must be a positive percentage such as 200%")
+	case err != nil || n > maxCPUQuotaPercent:
+		errs = append(errs, fmt.Sprintf("%srunner_limits.cpu_quota must be at most %d%%", prefix, maxCPUQuotaPercent))
+	}
+	return errs
+}
+
 // Repo finds a repo by name, ignoring case: GitHub repository names are case-insensitive.
 func (c *Config) Repo(name string) *Repo {
 	for i := range c.Repos {
@@ -628,16 +664,7 @@ func (c *Config) Validate() ([]string, error) {
 	if !sizeRe.MatchString(c.BuildCacheKeep) {
 		errs = append(errs, "build_cache_keep must look like 20GB")
 	}
-	if !memoryRe.MatchString(c.RunnerLimits.MemoryMax) {
-		errs = append(errs, "runner_limits.memory_max must be bytes with an optional K/M/G/T suffix (6G), a percentage (50%) or infinity")
-	} else if !memoryFitsUint64(c.RunnerLimits.MemoryMax) {
-		errs = append(errs, "runner_limits.memory_max must fit in 64 bits (under 16 EiB)")
-	}
-	if !cpuQuotaRe.MatchString(c.RunnerLimits.CPUQuota) {
-		errs = append(errs, "runner_limits.cpu_quota must be a positive percentage such as 200%")
-	} else if n, err := strconv.ParseUint(strings.TrimSuffix(c.RunnerLimits.CPUQuota, "%"), 10, 64); err != nil || n > maxCPUQuotaPercent {
-		errs = append(errs, fmt.Sprintf("runner_limits.cpu_quota must be at most %d%%", maxCPUQuotaPercent))
-	}
+	errs = append(errs, c.RunnerLimits.problems("", false)...)
 	seen := map[string]bool{}
 	for _, r := range c.Repos {
 		if strings.TrimSpace(r.Name) == "" {
@@ -658,6 +685,7 @@ func (c *Config) Validate() ([]string, error) {
 		if r.Warm != nil && *r.Warm < 0 {
 			errs = append(errs, r.Name+": warm must be >= 0")
 		}
+		errs = append(errs, r.RunnerLimits.problems(r.Name+": ", true)...)
 		if r.Max != nil && *r.Max > MaxRunners {
 			errs = append(errs, fmt.Sprintf("%s: max must be <= %d", r.Name, MaxRunners))
 		}

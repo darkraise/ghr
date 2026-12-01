@@ -254,6 +254,8 @@ type RepoPatch struct {
 	CleanupNamePrefixes *[]string `json:"cleanup_name_prefixes,omitempty"`
 	Paused              *bool     `json:"paused,omitempty"`
 	AllowPublic         *bool     `json:"allow_public,omitempty"`
+	// RunnerLimits overrides the global limits; an empty value clears an override.
+	RunnerLimits *RunnerLimitsPatch `json:"runner_limits,omitempty"`
 }
 
 type RunnerLimitsPatch struct {

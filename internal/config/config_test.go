@@ -109,6 +109,9 @@ func TestValidateErrors(t *testing.T) {
 		"runner_limits.cpu_quota":                              func(c *Config) { c.RunnerLimits.CPUQuota = "2" },
 		"runner_limits.memory_max must fit in 64 bits":         func(c *Config) { c.RunnerLimits.MemoryMax = "999999999999999999999999G" },
 		"runner_limits.cpu_quota must be at most 1000000%":     func(c *Config) { c.RunnerLimits.CPUQuota = "99999999999%" },
+		"darkmem: runner_limits.memory_max must be bytes":      func(c *Config) { c.Repos[1].RunnerLimits.MemoryMax = "6 gigs" },
+		"darkmem: runner_limits.cpu_quota must be a positive":  func(c *Config) { c.Repos[1].RunnerLimits.CPUQuota = "2" },
+		"darkmem: runner_limits.cpu_quota must be at most":     func(c *Config) { c.Repos[1].RunnerLimits.CPUQuota = "1000001%" },
 		"darkmem: 101 labels; GitHub allows at most 100":       func(c *Config) { c.Labels = numberedLabels(98) },
 		"repos: owner/repo must be a repository name":          func(c *Config) { c.Repos[1].Name = "owner/repo" },
 		"repos: a b must be a repository name":                 func(c *Config) { c.Repos[1].Name = "a b" },
@@ -408,6 +411,63 @@ func TestValidRunnerLimits(t *testing.T) {
 		if _, err := c.Validate(); err == nil {
 			t.Errorf("%+v accepted", l)
 		}
+	}
+}
+
+// A repository's runner_limits override each global key separately; a key it
+// leaves empty keeps the global value.
+func TestLimitsForFallsBackPerKey(t *testing.T) {
+	c, _, _ := Parse([]byte(sample))
+	c.RunnerLimits = RunnerLimits{MemoryMax: "6G", CPUQuota: "200%"}
+	c.Repos[0].RunnerLimits = RunnerLimits{CPUQuota: "400%"}
+	c.Repos[1].RunnerLimits = RunnerLimits{MemoryMax: "12G"}
+	if _, err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		repo string
+		want RunnerLimits
+	}{
+		{"darkcloud", RunnerLimits{MemoryMax: "6G", CPUQuota: "400%"}},
+		{"darkmem", RunnerLimits{MemoryMax: "12G", CPUQuota: "200%"}},
+	} {
+		if got := c.LimitsFor(*c.Repo(tc.repo)); got != tc.want {
+			t.Errorf("%s: LimitsFor = %+v, want %+v", tc.repo, got, tc.want)
+		}
+	}
+	if got := c.LimitsFor(Repo{Name: "other"}); got != c.RunnerLimits {
+		t.Errorf("repo without overrides: LimitsFor = %+v", got)
+	}
+}
+
+// An override survives a clone, a save and a load, and a repository without
+// one, or the key it leaves out, writes nothing to the file.
+func TestRepoRunnerLimitsRoundTrip(t *testing.T) {
+	c, _, err := Parse([]byte(sample + "    runner_limits:\n      cpu_quota: 400%\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := RunnerLimits{CPUQuota: "400%"}
+	if got := c.Clone().Repo("darkmem").RunnerLimits; got != want {
+		t.Fatalf("clone: %+v", got)
+	}
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	back, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Repo("darkmem").RunnerLimits != want || back.Repo("darkcloud").RunnerLimits != (RunnerLimits{}) {
+		t.Fatalf("saved %+v", back.Repos)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(raw), "runner_limits:"); n != 2 || strings.Contains(string(raw), `memory_max: ""`) {
+		t.Fatalf("saved file:\n%s", raw)
 	}
 }
 

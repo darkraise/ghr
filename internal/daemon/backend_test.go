@@ -402,6 +402,35 @@ func TestPatchConfigJSONKeys(t *testing.T) {
 	}
 }
 
+// A repository's runner_limits patch sets each key separately, an empty value
+// clears that override, and the result is saved.
+func TestPatchRepoRunnerLimits(t *testing.T) {
+	b, _, _ := newBackend(t)
+	patch := func(body string) {
+		t.Helper()
+		var p model.ConfigPatch
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.PatchConfig(context.Background(), p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	patch(`{"repos":{"darkmem":{"runner_limits":{"cpu_quota":"400%"}}}}`)
+	patch(`{"repos":{"darkmem":{"runner_limits":{"memory_max":"12G"}}}}`)
+	want := config.RunnerLimits{MemoryMax: "12G", CPUQuota: "400%"}
+	if rl := b.Store.Config().Repo("darkmem").RunnerLimits; rl != want {
+		t.Fatalf("limits %+v", rl)
+	}
+	if saved, _, err := config.Load(b.Store.ConfigPath); err != nil || saved.Repo("darkmem").RunnerLimits != want {
+		t.Fatalf("not persisted: %+v, %v", saved, err)
+	}
+	patch(`{"repos":{"darkmem":{"runner_limits":{"cpu_quota":""}}}}`)
+	if rl := b.Store.Config().Repo("darkmem").RunnerLimits; rl != (config.RunnerLimits{MemoryMax: "12G"}) {
+		t.Fatalf("after clearing cpu_quota: %+v", rl)
+	}
+}
+
 // web.listen and web.hosts are saved for the next start, and allow_public is
 // saved and wakes the loop. The JSON keys clients send reach the fields.
 func TestPatchConfigWebAndAllowPublic(t *testing.T) {
@@ -461,6 +490,7 @@ func TestPatchConfigRejectsInvalidSettings(t *testing.T) {
 		{"size", model.ConfigPatch{BuildCacheKeep: &size}, "build_cache_keep must look like 20GB"},
 		{"cpu", model.ConfigPatch{RunnerLimits: &model.RunnerLimitsPatch{CPUQuota: &cpu}}, "runner_limits.cpu_quota"},
 		{"memory", model.ConfigPatch{RunnerLimits: &model.RunnerLimitsPatch{MemoryMax: &mem}}, "runner_limits.memory_max"},
+		{"repo cpu", model.ConfigPatch{Repos: map[string]model.RepoPatch{"darkmem": {RunnerLimits: &model.RunnerLimitsPatch{CPUQuota: &cpu}}}}, "darkmem: runner_limits.cpu_quota"},
 		{"poll", model.ConfigPatch{PollInterval: &dur}, `poll_interval: invalid duration "soon"`},
 		{"start", model.ConfigPatch{StartTimeout: &dur}, `start_timeout: invalid duration "soon"`},
 		{"idle", model.ConfigPatch{IdleTimeout: &dur}, `idle_timeout: invalid duration "soon"`},

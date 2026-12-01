@@ -54,6 +54,18 @@ func TestSpawnWritesMetaAndStartsUnit(t *testing.T) {
 	}
 }
 
+// A repository's override replaces only the limit it sets.
+func TestSpawnAppliesRepoRunnerLimits(t *testing.T) {
+	h := newHarness(t)
+	h.cfg.Repo("darkcloud").RunnerLimits.CPUQuota = "400%"
+	if err := h.m.spawn(context.Background(), h.cfg, "darkcloud"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(h.sd.started[0].Props, " "); got != "MemoryMax=6G CPUQuota=400% KillMode=control-group" {
+		t.Fatalf("props %v", got)
+	}
+}
+
 func TestSpawnFailureCleansUp(t *testing.T) {
 	h := newHarness(t)
 	h.m.Paths.Dist = filepath.Join(h.root, "missing")
