@@ -47,6 +47,8 @@ Add or update tests with every behaviour change, next to the code they cover.
 
 Every push to `master` that passes CI publishes a release: the next patch version, with `ghr_linux_amd64.tar.gz`, `checksums.txt` and a `setup.sh` that installs that release, with a build provenance attestation for the tarball and `setup.sh`.
 
+Merging a Dependabot pull request publishes a release too, usually one for each merge. Releases are built with the newest Go 1.26 patch, which Dependabot does not track, so a fix in Go's standard library reaches users with the next release, whatever that release contains.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
