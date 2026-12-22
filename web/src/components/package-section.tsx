@@ -139,7 +139,7 @@ export function PackageSection({ status, offline }: { status: Status | undefined
                   <TableCell className="pl-4">
                     <div className="font-mono">{p.name}</div>
                     {p.error && (
-                      <div className="flex items-center gap-1.5 text-sm text-destructive">
+                      <div className="flex items-center gap-1.5 text-sm whitespace-normal text-destructive">
                         <CircleAlert size={13} aria-hidden="true" className="shrink-0" />
                         {p.error}
                       </div>

@@ -1,52 +1,52 @@
-import type { ThemeConfig } from "darkraise-ui/theme"
+import { defineFont, defineStyle, defineThemeConfig } from "darkraise-ui/theme-config"
 
-// ghr has one look: ghr-theme.css overrides the palette the engine derives,
-// and the only choice left to the viewer is the colour mode.
-export const themeConfig: ThemeConfig = {
+const NO_SHADOW = "0 0 transparent"
+
+// ghr has one look: the forge style below sets the kit's shapes and shadows,
+// ghr-theme.css overrides the palette the engine derives, and the only choice
+// left to the viewer is the colour mode.
+export const themeConfig = defineThemeConfig({
   defaults: {
+    style: "forge",
+    mode: "system",
     accentColor: "blue",
     surfaceColor: "slate",
-    preset: "default",
     backgroundStyle: "solid",
-    backgroundIntensity: "balanced",
-    gradientPattern: "blobs",
-    mode: "system",
-    density: "compact",
-    elevation: "low",
-    buttonElevation: "flat",
-    surfaceIntensity: "balanced",
-    radius: "subtle",
-    controlDepth: "flush",
-    shellStyle: "classic",
-    sidebarActiveBar: "ring",
+    font: "mona-sans",
+    headingFont: "body",
     fontSize: "large",
-    accentIntensity: "balanced",
+    density: "compact",
+    radius: "subtle",
+    elevation: "standard",
     outerGlow: "none",
     innerGlow: "none",
   },
-  switcher: {
-    enabled: false,
-    axes: {
-      mode: false,
-      accentColor: false,
-      surfaceColor: false,
-      preset: false,
-      backgroundStyle: false,
-      backgroundIntensity: false,
-      gradientPattern: false,
-      density: false,
-      elevation: false,
-      buttonElevation: false,
-      surfaceIntensity: false,
-      radius: false,
-      controlDepth: false,
-      shellStyle: false,
-      sidebarActiveBar: false,
-      fontSize: false,
-      accentIntensity: false,
-      outerGlow: false,
-      innerGlow: false,
-      presetAxes: false,
-    },
+  switcher: { enabled: false },
+  fonts: {
+    "mona-sans": defineFont({
+      label: "Mona Sans",
+      family: '"Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+      role: "sans",
+    }),
   },
-}
+  styles: {
+    // Flat boxes ruled by 1px borders. Only dialogs keep a shadow.
+    forge: defineStyle({
+      label: "Forge",
+      signatures: { fieldFill: "surface", tableHead: "plain" },
+      tokens: {
+        shared: {
+          buttonEdge: NO_SHADOW,
+          buttonShadow: NO_SHADOW,
+          buttonNeutralEdge: NO_SHADOW,
+          buttonNeutralShadow: NO_SHADOW,
+          dropdownShadow: NO_SHADOW,
+          overlayShadow: NO_SHADOW,
+          // The kit's own dialog shadow also lightens the dialog in dark mode.
+          modalShadow: "0 16px 40px rgb(0 0 0 / 0.2)",
+        },
+        dark: { modalShadow: "0 16px 40px rgb(0 0 0 / 0.6)" },
+      },
+    }),
+  },
+})

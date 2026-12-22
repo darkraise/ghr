@@ -23,16 +23,14 @@
   // The attribute-driven pins from theme.config.ts that change the first
   // paint; ThemeProvider sets the rest when React mounts.
   var pinned = {
-    preset: "default",
+    style: "forge",
+    preset: "base",
+    font: "mona-sans",
     "background-style": "solid",
     density: "compact",
     "font-size": "large",
     radius: "subtle",
-    elevation: "low",
-    "button-elevation": "flat",
-    "control-depth": "flush",
-    "shell-style": "classic",
-    "sidebar-active-bar": "ring",
+    elevation: "standard",
   }
   for (var axis in pinned) root.setAttribute("data-" + axis, pinned[axis])
 })()

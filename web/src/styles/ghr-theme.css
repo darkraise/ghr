@@ -1,28 +1,11 @@
-/* ghr's palette over darkraise-ui. The theme engine writes these tokens as
-   inline styles on <html>, so each override needs !important to win. The
+/* ghr's palette over darkraise-ui. The theme engine writes its colour tokens
+   as inline styles on <html>, so each override needs !important to win. The
    values are HSL triplets because the kit reads them as hsl(var(--token));
-   --chart-* and --sf-hue* are whole colours. */
+   --chart-* are whole colours. Shadows, edges and the font are not here: they
+   are the "forge" style and the "mona-sans" font in theme.config.ts. */
 
-/* The kit declares its fonts in @theme inline, which Tailwind folds into the
-   utilities at build time; redeclaring them here is what reaches font-mono
-   and every @apply font-sans in the kit's own CSS. */
-@theme inline {
-  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-heading: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
+/* The log viewer is dark in both modes, like GitHub's. */
 :root {
-  --shadow-card: none !important;
-  --shadow-dropdown: none !important;
-  --noise-opacity: 0 !important;
-  --content-gradient-overlay: none !important;
-  --surface-tint: none !important;
-  --bg-style: solid !important;
-  --sf-hue: transparent !important;
-  --sf-hue-2: transparent !important;
-  --sf-hue-3: transparent !important;
-  /* The log viewer is dark in both modes, like GitHub's. */
   --log-bg: 213.3 33.3% 5.3%;
   --log-fg: 212.0 24.6% 88.0%;
   --log-muted: 214.3 12.4% 58.0%;
@@ -52,178 +35,126 @@
   --log-ansi-bright-white: 210.0 60.0% 98.0%;
 }
 
+/* The log panel is dark in both modes too. Kit controls inside it read the
+   page tokens, so in light mode the panel takes the dark palette. */
+:root[data-mode="light"] .ghr-log-panel,
 :root[data-mode="dark"] {
   --background: 216.0 27.8% 7.1% !important;
-  --surface-base: 216.0 27.8% 7.1% !important;
   --card: 214.3 25.0% 11.0% !important;
-  --popover: 214.3 25.0% 11.0% !important;
-  --surface-raised: 214.3 25.0% 11.0% !important;
-  --surface-overlay: 214.3 25.0% 11.0% !important;
-  --surface-header: 214.3 25.0% 11.0% !important;
   --muted: 217.5 17.4% 18.0% !important;
-  --secondary: 217.5 17.4% 18.0% !important;
-  --accent: 217.5 17.4% 18.0% !important;
-  --surface-sunken: 217.5 17.4% 18.0% !important;
-  --control-well-subtle: 217.5 17.4% 18.0% !important;
-  --control-well-deep: 217.5 17.4% 18.0% !important;
   --border: 213.8 11.6% 27.1% !important;
-  --input: 213.8 11.6% 27.1% !important;
-  --border-default: 213.8 11.6% 27.1% !important;
   --border-subtle: 213.8 11.6% 22.0% !important;
   --border-strong: 213.8 11.6% 33.0% !important;
+  --field-edge-color: 215.3 7.8% 42.9% !important;
   --foreground: 210.0 66.7% 96.5% !important;
-  --card-foreground: 210.0 66.7% 96.5% !important;
-  --popover-foreground: 210.0 66.7% 96.5% !important;
-  --secondary-foreground: 210.0 66.7% 96.5% !important;
-  --accent-foreground: 210.0 66.7% 96.5% !important;
   --muted-foreground: 213.8 7.8% 60.0% !important;
-  --legend: 213.8 7.8% 60.0% !important;
   --primary: 213.7 92.8% 62.0% !important;
-  --primary-fill: 213.7 92.8% 62.0% !important;
-  --ring: 213.7 92.8% 62.0% !important;
-  --focus-ring: 213.7 92.8% 62.0% !important;
-  --info: 213.7 92.8% 62.0% !important;
   --primary-foreground: 216.0 27.8% 7.1% !important;
-  --info-foreground: 216.0 27.8% 7.1% !important;
-  --success: 128.4 49.2% 48.6% !important;
-  --success-foreground: 216.0 27.8% 7.1% !important;
-  --destructive: 2.7 92.6% 62.9% !important;
-  --destructive-foreground: 216.0 27.8% 7.1% !important;
-  --warning: 23.1 71.3% 50.8% !important;
-  --warning-foreground: 216.0 27.8% 7.1% !important;
-  --surface-sidebar: 213.3 33.3% 5.3% !important;
-  --sidebar-foreground: 213.0 22.7% 82.7% !important;
-  --sidebar-foreground-hover: 213.0 22.7% 82.7% !important;
-  --sidebar-foreground-muted: 214.0 13.0% 54.9% !important;
-  --sidebar-hover-bg: 213.0 30.3% 12.9% !important;
-  --sidebar-border: 213.0 30.3% 12.9% !important;
-  --chart-1: hsl(213.7 92.8% 62.0%) !important;
-  --chart-2: hsl(213.7 92.8% 62.0% / 0.62) !important;
-  --chart-3: hsl(213.7 92.8% 62.0% / 0.4) !important;
-  --chart-4: hsl(213.7 92.8% 62.0% / 0.24) !important;
-  --chart-5: hsl(213.8 7.8% 60.0%) !important;
+  --success: 128.4 49.2% 48.6%;
+  --destructive: 2.7 92.6% 62.9%;
+  --warning: 23.1 71.3% 50.8%;
   --running: 40.6 72.1% 47.8%;
   --top-bar: 217.5 80.0% 2.0%;
   --tab-line: 11.2 90.1% 68.4%;
+  --success-subtle: 188.6 22.6% 12.2% !important;
+  --destructive-subtle: 282.9 10.4% 13.1% !important;
+  --warning-subtle: 260.0 4.5% 13.1% !important;
+  --info-subtle: 215.0 33.3% 14.1% !important;
 }
 
 :root[data-mode="light"] {
   --background: 210.0 28.6% 97.3% !important;
-  --surface-base: 210.0 28.6% 97.3% !important;
   --card: 0.0 0.0% 100.0% !important;
-  --popover: 0.0 0.0% 100.0% !important;
-  --surface-raised: 0.0 0.0% 100.0% !important;
-  --surface-overlay: 0.0 0.0% 100.0% !important;
-  --surface-header: 0.0 0.0% 100.0% !important;
   --muted: 210.0 23.5% 93.3% !important;
-  --secondary: 210.0 23.5% 93.3% !important;
-  --accent: 210.0 23.5% 93.3% !important;
-  --surface-sunken: 210.0 23.5% 93.3% !important;
-  --control-well-subtle: 210.0 23.5% 93.3% !important;
-  --control-well-deep: 210.0 23.5% 93.3% !important;
   --border: 208.0 19.5% 84.9% !important;
-  --input: 208.0 19.5% 84.9% !important;
-  --border-default: 208.0 19.5% 84.9% !important;
   --border-subtle: 208.0 19.5% 89.0% !important;
   --border-strong: 208.0 19.5% 76.0% !important;
+  --field-edge-color: 213.9 10.0% 55.1% !important;
   --foreground: 213.3 12.7% 13.9% !important;
-  --card-foreground: 213.3 12.7% 13.9% !important;
-  --popover-foreground: 213.3 12.7% 13.9% !important;
-  --secondary-foreground: 213.3 12.7% 13.9% !important;
-  --accent-foreground: 213.3 12.7% 13.9% !important;
   --muted-foreground: 211.4 10.6% 39.0% !important;
-  --legend: 211.4 10.6% 39.0% !important;
   --primary: 212.4 92.1% 44.5% !important;
-  --primary-fill: 212.4 92.1% 44.5% !important;
-  --ring: 212.4 92.1% 44.5% !important;
-  --focus-ring: 212.4 92.1% 44.5% !important;
-  --info: 212.4 92.1% 44.5% !important;
   --primary-foreground: 0.0 0.0% 100.0% !important;
-  --info-foreground: 0.0 0.0% 100.0% !important;
-  --success: 137.2 66.0% 30.0% !important;
-  --success-foreground: 0.0 0.0% 100.0% !important;
-  --destructive: 355.8 71.8% 47.3% !important;
-  --destructive-foreground: 0.0 0.0% 100.0% !important;
-  --warning: 24.3 100.0% 36.9% !important;
-  --warning-foreground: 0.0 0.0% 100.0% !important;
-  --surface-sidebar: 212.0 28.3% 10.4% !important;
-  --sidebar-foreground: 213.8 23.5% 86.7% !important;
-  --sidebar-foreground-hover: 213.8 23.5% 86.7% !important;
-  --sidebar-foreground-muted: 214.0 14.3% 58.8% !important;
-  --sidebar-hover-bg: 213.9 24.7% 18.2% !important;
-  --sidebar-border: 213.9 24.7% 18.2% !important;
-  --chart-1: hsl(212.4 92.1% 44.5%) !important;
-  --chart-2: hsl(212.4 92.1% 44.5% / 0.62) !important;
-  --chart-3: hsl(212.4 92.1% 44.5% / 0.4) !important;
-  --chart-4: hsl(212.4 92.1% 44.5% / 0.24) !important;
-  --chart-5: hsl(211.4 10.6% 39.0%) !important;
+  --success: 137.2 66.0% 30.0%;
+  --destructive: 355.8 71.8% 47.3%;
+  --warning: 24.3 100.0% 36.9%;
   --running: 40.1 100.0% 30.2%;
   --top-bar: 0.0 0.0% 100.0%;
   --tab-line: 10.9 97.2% 72.2%;
+  --success-subtle: 140.0 27.3% 95.7% !important;
+  --destructive-subtle: 0.0 62.5% 96.9% !important;
+  --warning-subtle: 21.8 57.9% 96.3% !important;
+  --info-subtle: 212.3 76.5% 96.7% !important;
 }
 
-/* The log panel is dark in both modes. Kit controls inside it read the page tokens, so in light mode the panel rebinds them to the dark palette. */
+/* The kit's other colour tokens, each one of the palette's. The panel repeats
+   them because a var() resolves on the element that declares it. */
+:root,
 :root[data-mode="light"] .ghr-log-panel {
-  --background: 216.0 27.8% 7.1%;
-  --card: 214.3 25.0% 11.0%;
-  --popover: 214.3 25.0% 11.0%;
-  --surface-raised: 214.3 25.0% 11.0%;
-  --surface-overlay: 214.3 25.0% 11.0%;
-  --muted: 217.5 17.4% 18.0%;
-  --secondary: 217.5 17.4% 18.0%;
-  --accent: 217.5 17.4% 18.0%;
-  --surface-sunken: 217.5 17.4% 18.0%;
-  --control-well-subtle: 217.5 17.4% 18.0%;
-  --control-well-deep: 217.5 17.4% 18.0%;
-  --border: 213.8 11.6% 27.1%;
-  --input: 213.8 11.6% 27.1%;
-  --border-default: 213.8 11.6% 27.1%;
-  --border-subtle: 213.8 11.6% 22.0%;
-  --border-strong: 213.8 11.6% 33.0%;
-  --foreground: 210.0 66.7% 96.5%;
-  --card-foreground: 210.0 66.7% 96.5%;
-  --popover-foreground: 210.0 66.7% 96.5%;
-  --secondary-foreground: 210.0 66.7% 96.5%;
-  --accent-foreground: 210.0 66.7% 96.5%;
-  --muted-foreground: 213.8 7.8% 60.0%;
-  --legend: 213.8 7.8% 60.0%;
-  --primary: 213.7 92.8% 62.0%;
-  --primary-fill: 213.7 92.8% 62.0%;
-  --ring: 213.7 92.8% 62.0%;
-  --focus-ring: 213.7 92.8% 62.0%;
-  --info: 213.7 92.8% 62.0%;
-  --primary-foreground: 216.0 27.8% 7.1%;
-  --info-foreground: 216.0 27.8% 7.1%;
-  --success: 128.4 49.2% 48.6%;
-  --success-foreground: 216.0 27.8% 7.1%;
-  --destructive: 2.7 92.6% 62.9%;
-  --destructive-foreground: 216.0 27.8% 7.1%;
-  --warning: 23.1 71.3% 50.8%;
-  --warning-foreground: 216.0 27.8% 7.1%;
-  /* The kit computes these fills once on <html> from the root tokens, so
-     they must be redeclared here to pick up the rebound values above. */
+  --surface-base: var(--background) !important;
+  --popover: var(--card) !important;
+  --surface-raised: var(--card) !important;
+  --surface-overlay: var(--card) !important;
+  --surface-header: var(--card) !important;
+  --secondary: var(--muted) !important;
+  --accent: var(--muted) !important;
+  --surface-sunken: var(--muted) !important;
+  --control-well: var(--muted) !important;
+  --input: var(--border) !important;
+  --border-default: var(--border) !important;
+  --field-edge-lifted-color: var(--field-edge-color) !important;
+  --card-foreground: var(--foreground) !important;
+  --popover-foreground: var(--foreground) !important;
+  --secondary-foreground: var(--foreground) !important;
+  --accent-foreground: var(--foreground) !important;
+  --legend: var(--muted-foreground) !important;
+  --primary-fill: var(--primary) !important;
+  --primary-text: var(--primary) !important;
+  --ring: var(--primary) !important;
+  --focus-ring: var(--primary) !important;
+  --success-text: var(--success) !important;
+  --success-edge: var(--success) !important;
+  --success-solid: var(--success) !important;
+  --success-solid-foreground: var(--primary-foreground) !important;
+  --destructive-text: var(--destructive) !important;
+  --destructive-edge: var(--destructive) !important;
+  --destructive-solid: var(--destructive) !important;
+  --destructive-solid-foreground: var(--primary-foreground) !important;
+  --warning-text: var(--warning) !important;
+  --warning-edge: var(--warning) !important;
+  --warning-solid: var(--warning) !important;
+  --warning-solid-foreground: var(--primary-foreground) !important;
+  --info-text: var(--primary) !important;
+  --info-edge: var(--primary) !important;
+  --info-solid: var(--primary) !important;
+  --info-solid-foreground: var(--primary-foreground) !important;
+  --chart-1: hsl(var(--primary)) !important;
+  --chart-2: hsl(var(--primary) / 0.62) !important;
+  --chart-3: hsl(var(--primary) / 0.4) !important;
+  --chart-4: hsl(var(--primary) / 0.24) !important;
+  --chart-5: hsl(var(--muted-foreground)) !important;
+}
+
+/* The kit computes these once on <html>, so the panel recomputes the ones its
+   cards, fields and buttons paint. */
+:root[data-mode="light"] .ghr-log-panel {
   --surface-card-fill: hsl(var(--card));
   --surface-card-fill-opaque: hsl(var(--card));
-  --surface-popover-fill: hsl(var(--popover));
-  --surface-raised-fill: hsl(var(--surface-raised));
-  --surface-overlay-fill: hsl(var(--surface-overlay));
-  --surface-overlay-base: hsl(var(--popover));
-  --surface-overlay-border: hsl(var(--border));
-  --running: 40.6 72.1% 47.8%;
   --control-surface: var(--card);
-  --control-well: var(--card);
+  --field-edge: hsl(var(--field-edge-color));
+  --field-focus-ring: 0 0 0 1px hsl(var(--primary));
+  --field-focus-border: hsl(var(--primary));
 }
 
+/* One radius: 6px on controls and on surfaces. */
 @theme inline {
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 6px;
   --radius-xl: 6px;
 }
 
 :root[data-radius] {
   --radius: 6px;
-  --radius-button: 6px;
+  --radius-control: 6px;
 }
 
 /* The kit pins the page to the viewport for its own app shell, which scrolls
@@ -247,13 +178,6 @@ body {
   font-size: var(--text-base);
 }
 
-/* The kit's trigger group sets its steppers to position: static, so a
-   stepper's absolutely placed hover layer fills the nearest positioned
-   ancestor, often the whole page, instead of the button. */
-.dr-number-input-trigger-group .dr-number-input-stepper {
-  position: relative;
-}
-
 ::selection {
   background: hsl(var(--primary) / 0.3);
   color: hsl(var(--foreground));
@@ -262,18 +186,6 @@ body {
 input,
 textarea {
   caret-color: hsl(var(--primary));
-}
-
-* {
-  scrollbar-color: hsl(var(--border-strong)) transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--border-strong));
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(var(--muted-foreground));
 }
 
 .ghr-mark {
@@ -391,23 +303,13 @@ textarea {
   animation: ghr-pulse 1.8s ease-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ghr-pulse {
-    animation: none;
-  }
-
-  .dr-spinner-circle {
-    animation: none;
-  }
-
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0s !important;
-  }
-}
-
 @theme inline {
+  /* One tone per state, for text, icons and marks alike. The kit's own
+     components read its -text, -edge and -solid tokens, which are the same
+     tones. */
+  --color-success: hsl(var(--success));
+  --color-destructive: hsl(var(--destructive));
+  --color-warning: hsl(var(--warning));
   --color-running: hsl(var(--running));
   /* A chart series that is not a state: the accent mixed toward sunk, so it
      cannot be read as a status colour. */

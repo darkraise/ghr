@@ -139,7 +139,7 @@ export function LogViewer({
     return (
       <div className="ghr-log overflow-x-auto py-2 font-mono text-xs leading-5">
         {start > 0 && (
-          <button type="button" className="ghr-log-command focus-ring-tight px-2 pb-1 hover:underline" onClick={showMore}>
+          <button type="button" className="ghr-log-command focus-ring-inset px-2 pb-1 hover:underline" onClick={showMore}>
             {`Show ${start} earlier lines`}
           </button>
         )}
@@ -154,7 +154,7 @@ export function LogViewer({
                 type="button"
                 aria-expanded={open}
                 onClick={() => toggle(setOpenGroups, key)}
-                className="focus-ring-tight flex w-full items-start gap-1 text-left hover:underline"
+                className="focus-ring-inset flex w-full items-start gap-1 text-left hover:underline"
               >
                 <ChevronRight aria-hidden="true" size={14} className={`mt-0.5 ml-12 shrink-0 ${open ? "rotate-90" : ""}`} />
                 <span className="min-w-0 break-all whitespace-pre-wrap">
@@ -170,7 +170,7 @@ export function LogViewer({
           )
         })}
         {end < s.lines.length && (
-          <button type="button" className="ghr-log-command focus-ring-tight px-2 pt-1 hover:underline" onClick={showMore}>
+          <button type="button" className="ghr-log-command focus-ring-inset px-2 pt-1 hover:underline" onClick={showMore}>
             {`Show ${s.lines.length - end} later lines`}
           </button>
         )}
@@ -209,7 +209,7 @@ export function LogViewer({
                 type="button"
                 aria-expanded={open}
                 onClick={() => toggle(setOpenSteps, s.number)}
-                className="focus-ring-tight flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                className="focus-ring-inset flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
               >
                 <ChevronRight aria-hidden="true" size={15} className={`shrink-0 text-muted-foreground ${open ? "rotate-90" : ""}`} />
                 {info && <RunStatusIcon status={info.status} conclusion={info.conclusion} />}

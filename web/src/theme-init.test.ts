@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { beforeEach, describe, expect, it } from "vitest"
+import { themeConfig } from "@/theme.config"
 
 const script = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../public/theme-init.js"), "utf8")
 const run = () => new Function(script)()
@@ -86,8 +87,11 @@ describe("theme-init.js", () => {
     }
   })
 
-  it("pins the theme axes before React mounts", () => {
+  it("pins the theme axes before React mounts, as theme.config.ts sets them", () => {
     run()
+    expect(root.getAttribute("data-style")).toBe(themeConfig.defaults.style)
+    expect(root.getAttribute("data-font")).toBe(themeConfig.defaults.font)
+    expect(root.getAttribute("data-elevation")).toBe(themeConfig.defaults.elevation)
     expect(root.getAttribute("data-density")).toBe("compact")
     expect(root.getAttribute("data-radius")).toBe("subtle")
     expect(root.getAttribute("data-font-size")).toBe("large")

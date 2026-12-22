@@ -195,14 +195,14 @@ describe("History page", () => {
     expect(await screen.findByText("The table loads once the chart does.")).toBeInTheDocument()
   })
 
-  it("filters by result, and a second click goes back to all", async () => {
+  it("filters by result, and All clears the filter", async () => {
     const { calls } = mockApi(authedRoutes({ "GET /api/history": fixtures.history }))
     const { user, router } = renderApp("/history")
     await screen.findByText("build")
     await user.click(screen.getByRole("radio", { name: "Failed" }))
     await waitFor(() => expect(router.state.location.search).toEqual({ result: "failure" }))
     await waitFor(() => expect(historyCalls(calls)).toContain("?repo=&conclusion=failure&since=2026-10-02T14%3A00%3A00Z&limit=500"))
-    await user.click(screen.getByRole("radio", { name: "Failed" }))
+    await user.click(screen.getByRole("radio", { name: "All" }))
     await waitFor(() => expect(router.state.location.search).toEqual({}))
     expect(screen.getByRole("radio", { name: "All" })).toBeChecked()
   })

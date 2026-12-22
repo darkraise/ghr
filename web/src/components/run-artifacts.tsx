@@ -71,7 +71,7 @@ export function ArtifactsSection({
               <TableBody>
                 {items.map((i) => (
                   <TableRow key={i.key}>
-                    <TableCell className="font-mono">{i.name}</TableCell>
+                    <TableCell className="font-mono whitespace-normal">{i.name}</TableCell>
                     <TableCell>
                       <StoreChip store="rustfs" />
                     </TableCell>
@@ -87,7 +87,7 @@ export function ArtifactsSection({
                 ))}
                 {artifacts.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="font-mono">{a.name}</TableCell>
+                    <TableCell className="font-mono whitespace-normal">{a.name}</TableCell>
                     <TableCell>
                       <StoreChip store="github" />
                     </TableCell>

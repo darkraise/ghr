@@ -70,7 +70,7 @@ export function RepoTable({
                 >
                   {r.name}
                 </a>
-                {r.error && <p className="text-xs text-destructive">{r.error}</p>}
+                {r.error && <p className="text-xs whitespace-normal text-destructive">{r.error}</p>}
               </TableCell>
               <TableCell>
                 <StatusPill state={word.toLowerCase()} />

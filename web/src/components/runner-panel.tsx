@@ -63,8 +63,8 @@ function Containers({ containers }: { containers: UseQueryResult<Container[]> })
             <TableCell>
               <StatusPill state={c.state} />
             </TableCell>
-            <TableCell className="font-mono">{c.name}</TableCell>
-            <TableCell className="font-mono">{c.image}</TableCell>
+            <TableCell className="font-mono whitespace-normal">{c.name}</TableCell>
+            <TableCell className="font-mono whitespace-normal">{c.image}</TableCell>
             <TableCell className="text-muted-foreground">{c.project}</TableCell>
           </TableRow>
         ))}

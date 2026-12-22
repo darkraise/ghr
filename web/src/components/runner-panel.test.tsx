@@ -165,7 +165,8 @@ describe("RunnerPanel", () => {
     )
     draw()
     expectPill(await screen.findByText("Stopping"), "bg-muted-foreground/15", "text-muted-foreground")
-    expect(screen.queryByText("Running")).toBeNull()
+    // The running step's spinner is also named "Running", for screen readers only.
+    expect(screen.queryByText("Running", { ignore: ".sr-only" })).toBeNull()
     expect(screen.getByRole("button", { name: "Stop runner" })).toBeDisabled()
   })
 

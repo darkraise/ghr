@@ -1,24 +1,44 @@
 import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { generateTokens } from "darkraise-ui/theme"
-import { describe, expect, it } from "vitest"
+import { render } from "@testing-library/react"
+import { generateTokens, ThemeProvider } from "darkraise-ui/theme"
+import { resolveRegistry } from "darkraise-ui/theme-config"
+import { createElement } from "react"
+import { describe, expect, it, vi } from "vitest"
 import { themeConfig } from "@/theme.config"
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "ghr-theme.css"), "utf8")
 
+// Every declaration of each rule whose selector list holds the selector, in order.
 function block(selector: string): Record<string, string> {
-  const at = css.indexOf(`${selector} {`)
-  if (at < 0) throw new Error(`ghr-theme.css has no "${selector} {" block`)
-  const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at))
   const out: Record<string, string> = {}
-  for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) out[m[1] ?? ""] = (m[2] ?? "").trim()
+  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!(rule[1] ?? "").split(",").some((s) => s.trim() === selector)) continue
+    for (const m of (rule[2] ?? "").matchAll(/(--[\w-]+):\s*([^;]+);/g)) out[m[1] ?? ""] = (m[2] ?? "").trim()
+  }
+  if (Object.keys(out).length === 0) throw new Error(`ghr-theme.css has no "${selector}" rule`)
   return out
 }
 
-function tokens(mode: "dark" | "light"): Record<string, string> {
+// Replaces a token that is only var(--other) with the other token's value.
+function resolved(t: Record<string, string>): Record<string, string> {
+  const value = (v: string): string => {
+    const alias = /^var\((--[\w-]+)\)/.exec(v)?.[1]
+    return alias === undefined ? v : value(t[alias] ?? "")
+  }
+  return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, value(v)]))
+}
+
+function declared(mode: "dark" | "light"): Record<string, string> {
   return { ...block(":root"), ...block(`:root[data-mode="${mode}"]`) }
 }
+
+function tokens(mode: "dark" | "light"): Record<string, string> {
+  return resolved(declared(mode))
+}
+
+const PANEL = ':root[data-mode="light"] .ghr-log-panel'
 
 function rgb(value: string): number[] {
   const [h = 0, s = 0, l = 0] = value.replace("!important", "").trim().split(/\s+/).map((p) => parseFloat(p))
@@ -56,31 +76,44 @@ const PAIRS: [string, string, number][] = [
   ["--warning", "--background", 4.5],
   ["--warning", "--card", 4.5],
   ["--primary-foreground", "--primary", 4.5],
-  ["--success-foreground", "--success", 4.5],
-  ["--destructive-foreground", "--destructive", 4.5],
-  ["--warning-foreground", "--warning", 4.5],
-  ["--sidebar-foreground", "--surface-sidebar", 4.5],
-  ["--sidebar-foreground", "--sidebar-hover-bg", 4.5],
-  ["--sidebar-foreground-muted", "--surface-sidebar", 4.5],
-  ["--sidebar-foreground-muted", "--sidebar-hover-bg", 4.5],
+  ...["success", "destructive", "warning", "info"].flatMap((s): [string, string, number][] => [
+    [`--${s}-text`, `--${s}-subtle`, 4.5],
+    [`--${s}-edge`, `--${s}-subtle`, 3],
+    [`--${s}-solid-foreground`, `--${s}-solid`, 4.5],
+    ["--foreground", `--${s}-subtle`, 4.5],
+  ]),
+  ["--field-edge-color", "--background", 3],
+  ["--field-edge-color", "--card", 3],
   ["--primary", "--muted", 3],
 ]
 
+// Tokens the engine writes that no part of ghr's UI paints: the colour ramps
+// behind the kit's own styles, the kit's sidebar, which ghr's shell does not
+// use, the signal accent and further chart series.
+const UNPAINTED = /^--(neutral-\d+|primary-\d+|sidebar-.+|surface-sidebar|signal-.+|chart-[678])$/
+// Already the plain values under a solid background, or black and white.
+const NEUTRAL = /^--(sf-hue.*|noise-opacity|content-gradient-overlay|bg-style|surface-tint|.+-wash)$/
+
 describe("ghr palette", () => {
-  it.each(["dark", "light"] as const)("overrides every token the engine writes in %s mode", (mode) => {
-    const d = themeConfig.defaults
+  it.each(["dark", "light"] as const)("overrides every colour the engine writes in %s mode", (mode) => {
+    const { accentColor, surfaceColor, backgroundStyle } = themeConfig.defaults
     const engine = generateTokens({
-      accentColor: d.accentColor,
-      surfaceColor: d.surfaceColor,
-      preset: d.preset,
-      backgroundStyle: d.backgroundStyle,
-      backgroundIntensity: d.backgroundIntensity,
-      accentIntensity: d.accentIntensity,
+      accentColor,
+      surfaceColor,
+      backgroundStyle,
       mode,
+      frosted: false,
+      contrast: "standard",
+      darkAccentChroma: "standard",
+      tintWithAccent: false,
     })
-    const ours = tokens(mode)
-    expect(Object.keys(engine).filter((k) => !(k in ours))).toEqual([])
-    expect(Object.keys(engine).filter((k) => !ours[k]?.endsWith("!important"))).toEqual([])
+    const ours = declared(mode)
+    const painted = Object.keys(engine).filter((k) => !UNPAINTED.test(k) && !NEUTRAL.test(k))
+    expect(painted.length).toBeGreaterThan(40)
+    expect(painted.filter((k) => !ours[k]?.endsWith("!important"))).toEqual([])
+    expect(engine["--noise-opacity"]).toBe("0")
+    expect(engine["--content-gradient-overlay"]).toBe("none")
+    expect(engine["--sf-hue"]).toBe("transparent")
   })
 
   it.each(["dark", "light"] as const)("keeps text and outlines readable in %s mode", (mode) => {
@@ -88,12 +121,10 @@ describe("ghr palette", () => {
     for (const [fg, bg, min] of PAIRS) expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(min)
   })
 
-  it("neutralises shadows, noise and gradients", () => {
-    const root = block(":root")
-    expect(root["--shadow-card"]).toBe("none !important")
-    expect(root["--shadow-dropdown"]).toBe("none !important")
-    expect(root["--noise-opacity"]).toBe("0 !important")
-    expect(root["--content-gradient-overlay"]).toBe("none !important")
+  it("draws no shadow but the dialogs'", () => {
+    const { modalShadow, ...rest } = themeConfig.styles.forge.tokens?.shared ?? {}
+    expect(modalShadow).toMatch(/^0 16px 40px /)
+    expect(new Set(Object.values(rest))).toEqual(new Set(["0 0 transparent"]))
   })
 })
 
@@ -132,7 +163,7 @@ describe("ghr chrome styles", () => {
 
   it("keeps the light-mode log panel readable with the dark palette", () => {
     const light = tokens("light")
-    const panel = { ...light, ...block(':root[data-mode="light"] .ghr-log-panel') }
+    const panel = resolved({ ...declared("light"), ...block(PANEL) })
     const checks: [string, number][] = [
       ["--foreground", 4.5],
       ["--muted-foreground", 4.5],
@@ -149,27 +180,25 @@ describe("ghr chrome styles", () => {
   })
 
   it("recomputes the kit's surface fills inside the log panel", () => {
-    // bg-card paints var(--surface-card-fill), which the kit computes on
-    // <html>; without these the panel's cards stay the light-mode white.
-    const rail = block(':root[data-mode="light"] .ghr-log-panel')
-    expect(rail["--surface-card-fill"]).toBe("hsl(var(--card))")
-    expect(rail["--surface-popover-fill"]).toBe("hsl(var(--popover))")
-    expect(rail["--surface-raised-fill"]).toBe("hsl(var(--surface-raised))")
-    expect(rail["--surface-overlay-fill"]).toBe("hsl(var(--surface-overlay))")
-    expect(rail["--control-surface"]).toBe("var(--card)")
-    expect(rail["--control-well"]).toBe("var(--card)")
+    // The kit computes these on <html>; without them the panel's cards and
+    // fields stay the light-mode white.
+    const panel = block(PANEL)
+    expect(panel["--surface-card-fill"]).toBe("hsl(var(--card))")
+    expect(panel["--surface-card-fill-opaque"]).toBe("hsl(var(--card))")
+    expect(panel["--control-surface"]).toBe("var(--card)")
+    expect(panel["--field-edge"]).toBe("hsl(var(--field-edge-color))")
   })
 
   it("pins one radius: 6px on controls and on surfaces", () => {
-    expect(block(":root[data-radius]")).toEqual({ "--radius": "6px", "--radius-button": "6px" })
+    expect(block(":root[data-radius]")).toEqual({ "--radius": "6px", "--radius-control": "6px" })
     expect(css).toMatch(/--radius-md: 6px;/)
-    expect(css).toMatch(/--radius-lg: 6px;/)
     expect(css).toMatch(/--radius-xl: 6px;/)
   })
 
-  it("stops the pulse and the spinner when motion is reduced", () => {
+  it("pulses, and leaves reduced motion to the kit's own rule", () => {
     expect(css).toMatch(/\.ghr-pulse \{\s*animation: ghr-pulse 1\.8s ease-out infinite;/)
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ghr-pulse \{\s*animation: none;\s*\}\s*\.dr-spinner-circle \{\s*animation: none;/)
+    const kit = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../node_modules/darkraise-ui/dist/styles.css"), "utf8")
+    expect(kit).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*\*::before,\s*\*::after \{\s*animation-duration: 0\.01ms !important;\s*animation-iteration-count: 1 !important;\s*transition-duration: 0s !important;/)
   })
 
   it("lets the document scroll", () => {
@@ -182,18 +211,22 @@ describe("ghr chrome styles", () => {
 })
 
 describe("theme config", () => {
-  it("pins every axis and turns the switcher off", () => {
+  it("has no definition or default the kit would ignore", () => {
+    expect(resolveRegistry(themeConfig).issues).toEqual([])
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    render(createElement(ThemeProvider, { config: themeConfig, children: null }))
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it("pins the look and turns the switcher off", () => {
     expect(themeConfig.switcher.enabled).toBe(false)
-    expect(Object.values(themeConfig.switcher.axes).every((on) => !on)).toBe(true)
     expect(themeConfig.defaults).toMatchObject({
-      preset: "default",
+      style: "forge",
+      font: "mona-sans",
       density: "compact",
       fontSize: "large",
-      elevation: "low",
-      buttonElevation: "flat",
       radius: "subtle",
-      controlDepth: "flush",
-      shellStyle: "classic",
       backgroundStyle: "solid",
       outerGlow: "none",
       innerGlow: "none",
