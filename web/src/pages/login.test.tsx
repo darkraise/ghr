@@ -7,6 +7,20 @@ import { renderApp } from "@/test/render"
 const loginState = { "GET /auth/state": { setup_required: false, authenticated: false } }
 
 describe("login page", () => {
+  it.each([
+    ["logging in", false, ["username", "current-password"]],
+    ["setting a password", true, ["username", "one-time-code", "new-password", "new-password"]],
+  ])("gives password managers a username when %s", async (_name, setup_required, order) => {
+    mockApi({ "GET /auth/state": { setup_required, authenticated: false } })
+    renderApp("/login")
+    const form = (await screen.findByLabelText("Password")).closest("form") as HTMLFormElement
+    expect([...form.querySelectorAll("input")].map((i) => i.autocomplete)).toEqual(order)
+    const username = form.querySelector("input[name=username]")
+    expect(username).toHaveValue("ghr")
+    expect(username).toHaveAttribute("type", "text")
+    expect(username).toHaveAttribute("tabindex", "-1")
+  })
+
   it("sets the first password, checking it first, and opens the dashboard", { timeout: 15_000 }, async () => {
     let done = false
     const { calls } = mockApi(

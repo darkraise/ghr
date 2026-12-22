@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react"
 import { authQuery } from "@/api/auth"
 import { ApiError, api } from "@/api/client"
 import { Brand } from "@/components/brand"
+import { UsernameField } from "@/components/username-field"
 import { hhmm } from "@/lib/format"
 import { passwordLengthOk } from "@/lib/password"
 import { safeRedirect } from "@/lib/redirect"
@@ -75,7 +76,8 @@ export function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+          <form className="relative flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+            <UsernameField />
             {setup && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="setup-code">Setup code</Label>

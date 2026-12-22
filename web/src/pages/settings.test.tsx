@@ -403,6 +403,14 @@ describe("Account section", () => {
     await user.click(screen.getByRole("button", { name: "Change password" }))
   }
 
+  it("names the account for password managers", async () => {
+    mockApi(routes())
+    renderApp("/settings/account")
+    const form = (await screen.findByLabelText("Current password")).closest("form") as HTMLFormElement
+    expect([...form.querySelectorAll("input")].map((i) => i.autocomplete)).toEqual(["username", "current-password", "new-password", "new-password"])
+    expect(form.querySelector("input[name=username]")).toHaveValue("ghr")
+  })
+
   it("changes the password", async () => {
     const { calls } = mockApi(routes({ "POST /auth/password": () => noContent() }))
     const { user } = renderApp("/settings/account")

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { ApiError, api } from "@/api/client"
 import { ErrorLine } from "@/components/page/error-line"
 import { Field, FieldGroup, FieldInput } from "@/components/page/field"
+import { UsernameField } from "@/components/username-field"
 import { FIELD_WIDTH } from "@/lib/field-width"
 import { hhmm } from "@/lib/format"
 import { passwordLengthOk } from "@/lib/password"
@@ -45,7 +46,8 @@ export function AccountSection() {
 
   return (
     <FieldGroup id="account" title="Password" note="Changing the password takes effect at once, outside the save bar.">
-      <form className="divide-y divide-border" onSubmit={(e) => void change(e)}>
+      <form className="relative divide-y divide-border" onSubmit={(e) => void change(e)}>
+        <UsernameField />
         <Field label="Current password" htmlFor="current-password">
           <FieldInput
             id="current-password"
