@@ -55,7 +55,7 @@ export function StatCards({ status, metrics, now }: { status: Status; metrics: M
             aria-valuenow={status.rate_remaining}
             className="mt-2 h-2 overflow-hidden rounded-[2px] bg-muted"
           >
-            <div className="h-full bg-primary" style={{ width: `${Math.min(100, (status.rate_remaining / limit) * 100)}%` }} />
+            <div className="h-full bg-series" style={{ width: `${Math.min(100, (status.rate_remaining / limit) * 100)}%` }} />
           </div>
         ) : null}
       </StatCard>

@@ -38,6 +38,7 @@ describe("StatCards", () => {
     expect(card("API budget").getByText("4,980")).toBeInTheDocument()
     expect(card("API budget").getByText("of 5,000")).toBeInTheDocument()
     expect(card("API budget").getByLabelText("Remaining API budget")).toHaveAttribute("aria-valuenow", "4980")
+    expect(card("API budget").getByLabelText("Remaining API budget").firstElementChild).toHaveClass("bg-series")
     expect(card("Host").getByText("31%")).toBeInTheDocument()
     expect(card("Host").getByText("CPU, 3.0G of 16.0G memory")).toBeInTheDocument()
     expect(card("Host").getByRole("img", { name: "CPU over the last hour" })).toBeInTheDocument()

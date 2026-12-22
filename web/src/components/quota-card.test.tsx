@@ -44,7 +44,7 @@ describe("QuotaCard", () => {
   it.each<[string, Partial<GitHubQuota>, string, string]>([
     ["exhausted", { level: "exhausted", used_gb_hours: 373.3, runs_out_at: undefined }, "Uploads fail until Nov 1 unless a budget is set.", "bg-destructive"],
     ["critical past the estimate", { level: "critical", estimated_gb_hours: 370, runs_out_at: undefined }, "Uploads may fail before GitHub's next recalculation.", "bg-destructive"],
-    ["calm", { level: "", projected_gb_hours: 300, runs_out_at: undefined }, "Lasts until the month resets on Nov 1.", "bg-primary"],
+    ["calm", { level: "", projected_gb_hours: 300, runs_out_at: undefined }, "Lasts until the month resets on Nov 1.", "bg-series"],
   ])("words the outlook when %s", (_name, quota, outlook, tint) => {
     const card = draw(quota)
     expect(within(card).getByText(outlook)).toBeInTheDocument()

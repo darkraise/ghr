@@ -33,6 +33,16 @@ describe("ArtifactStoreUsage", () => {
     expect(within(card).getByText("Capacity is the size you set in Settings; ghr does not read the VPS disk.")).toBeInTheDocument()
   })
 
+  it.each([
+    [0.5, "bg-series"],
+    [0.7, "bg-warning"],
+    [0.9, "bg-destructive"],
+  ])("tints the bar at a share of %d", async (share, tint) => {
+    draw(() => <ArtifactStoreUsage store={{ ...fixtures.artifactStore, capacity_bytes: 1000, used_bytes: share * 1000 }} />)
+    const card = await screen.findByRole("region", { name: "RustFS storage" })
+    expect(within(card).getByRole("img").firstElementChild).toHaveClass(tint)
+  })
+
   it("shows the total alone without a capacity", async () => {
     draw(() => <ArtifactStoreUsage store={{ ...fixtures.artifactStore, capacity_bytes: undefined }} />)
     const card = await screen.findByRole("region", { name: "RustFS storage" })

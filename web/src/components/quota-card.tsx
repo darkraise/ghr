@@ -47,7 +47,7 @@ function QuotaMeter({ q }: { q: GitHubQuota }) {
   return (
     <div role="img" aria-label={label} className="relative">
       <div className="flex h-3 overflow-hidden rounded-[3px] bg-muted">
-        <span data-part="used" className={TINT[q.level] ?? "bg-primary"} style={{ width: at(q.used_gb_hours, q.included_gb_hours) }} />
+        <span data-part="used" className={TINT[q.level] ?? "bg-series"} style={{ width: at(q.used_gb_hours, q.included_gb_hours) }} />
       </div>
       <span data-marker="estimate" aria-hidden="true" className="absolute -top-1 h-5 w-0.5 bg-foreground" style={{ left: at(q.estimated_gb_hours, q.included_gb_hours) }} />
       <span data-marker="projected" aria-hidden="true" className="absolute -top-1 h-5 w-0.5 bg-warning" style={{ left: at(q.projected_gb_hours, q.included_gb_hours) }} />

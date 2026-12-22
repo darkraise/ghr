@@ -23,7 +23,7 @@ function host(endpoint: string | undefined): string {
 function tint(share: number): string {
   if (share >= 0.9) return "bg-destructive"
   if (share >= 0.7) return "bg-warning"
-  return "bg-primary"
+  return "bg-series"
 }
 
 export function ArtifactStoreUsage({ store }: { store: ArtifactStore }) {
